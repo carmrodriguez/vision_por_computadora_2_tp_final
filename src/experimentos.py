@@ -31,7 +31,7 @@ def parametros(model):
 
 
 def chequeo_loss(results_csv, ventana=5, tolerancia=0.01):
-    """Control de la sección 5.1.1: compara el promedio de las últimas `ventana`
+    """Control de la curva de error: compara el promedio de las últimas `ventana`
     épocas con el de las `ventana` anteriores, para el loss de train y el de validación."""
     df = pd.read_csv(results_csv)
     df.columns = df.columns.str.strip()
