@@ -2,7 +2,6 @@
 
 Todo se descarga al disco de la máquina virtual de Colab, que se borra al
 cerrar la sesión. Por eso cada notebook vuelve a llamar a estas funciones.
-Responsable de este archivo: rol Datos (notebook 01).
 """
 import os
 import shutil
