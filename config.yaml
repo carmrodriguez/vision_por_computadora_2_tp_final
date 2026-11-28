@@ -13,7 +13,7 @@ datasets:
     local_dir: datasets/wildfire_smoke
     data_yaml: datasets/wildfire_smoke/data.yaml
   dfire:
-    kaggle_slug: ""            # PENDIENTE: usuario/nombre del dataset en Kaggle
+    kaggle_slug: "sayedgamal99/smoke-fire-detection-yolo"   # https://www.kaggle.com/datasets/sayedgamal99/smoke-fire-detection-yolo
     raw_dir: datasets/dfire_raw
     test_images: test/images   # PENDIENTE: verificar las rutas dentro de la descarga
     test_labels: test/labels
