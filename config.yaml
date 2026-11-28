@@ -44,6 +44,7 @@ experimentos_yolo:
   # la configuración base (épocas, batch, optimizador, seed...) sale de la sección train.
   drive_dir: /content/drive/MyDrive/TP_VPC2/runs   # las corridas se guardan en Drive para no perderlas
   fase1: [yolov8n.pt, yolov8s.pt, yolov8m.pt]      # tamaño del modelo
+  fase1b_epocas: 100           # prueba de YOLOv8s con más épocas (resultado: no mejora, se mantienen 50)
   freeze: 0                    # 0 = se entrena toda la red (fine-tuning); 10 = se congela el backbone (capas 0-9)
   fps_minimo: 20               # criterio de elección: al menos 20 imágenes por segundo (<= 50 ms)
   empate_map: 0.01             # si dos modelos difieren menos de 1 punto de mAP50-95, desempata el recall
