@@ -15,9 +15,9 @@ datasets:
   dfire:
     kaggle_slug: "sayedgamal99/smoke-fire-detection-yolo"   # https://www.kaggle.com/datasets/sayedgamal99/smoke-fire-detection-yolo
     raw_dir: datasets/dfire_raw
-    test_images: test/images   # PENDIENTE: verificar las rutas dentro de la descarga
-    test_labels: test/labels
-    smoke_class_index: null    # PENDIENTE: verificar en el dataset qué índice es smoke
+    test_images: data/test/images   # test original de D-Fire (4306 imágenes)
+    test_labels: data/test/labels
+    smoke_class_index: 0       # data.yaml del dataset: names: [smoke, fire]
     local_dir: datasets/dfire  # versión preparada: solo smoke, índice 0
     data_yaml: datasets/dfire/data.yaml
 
