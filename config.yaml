@@ -40,10 +40,12 @@ models:
   rtdetr: rtdetr-l.pt
 
 ajustes_por_modelo:
-  # Cada modelo usa el optimizador que mejor le resultó en validación (notebooks 02a y 03).
+  # Cada modelo usa el optimizador que mejor le resultó en validación (notebooks 02a y 03)
+  # y su propio umbral de confianza (conf), elegido en validación: el más alto con recall >= 0,90;
+  # si ninguno llega, el de máximo F1. Se usa en test, D-Fire y la demo.
   # Lo que no figura acá sale de la sección train.
-  yolov8: {optimizer: AdamW, lr0: 0.001}   # 02a: SGD vs AdamW con 50 épocas
-  rtdetr: {optimizer: SGD, lr0: 0.01}      # 03: piloto SGD vs AdamW
+  yolov8: {optimizer: AdamW, lr0: 0.001, conf: 0.11}   # optimizador: 02a (SGD vs AdamW, 50 épocas); umbral: 02, sección 5b
+  rtdetr: {optimizer: SGD, lr0: 0.01, conf: 0.59}      # optimizador: 03 (piloto SGD vs AdamW); umbral: 03, sección 5b
 
 experimentos_yolo:
   # Experimentos de YOLO (notebook 02a). No forman parte de la comparación oficial;
