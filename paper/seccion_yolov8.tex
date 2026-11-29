@@ -7,13 +7,13 @@
 
 \subsection{Modelo basado en convoluciones: YOLOv8}
 
-YOLO~\cite{redmon2016yolo} es una familia de detectores de una etapa: una única red
+YOLO es una familia de detectores de una etapa: una única red
 convolucional predice en una sola pasada las cajas y la clase de cada objeto, lo que la hace
 adecuada para el procesamiento en tiempo real que requiere la vigilancia con cámaras fijas.
-Se usó YOLOv8~\cite{jocher2023yolov8}, que consta de un \textit{backbone} convolucional
+Se usó YOLOv8, en la implementación de la biblioteca Ultralytics, que consta de un \textit{backbone} convolucional
 que extrae características, un \textit{neck} que las combina en tres escalas y una cabeza
 desacoplada, con una rama para las cajas y otra para la clase. Se partió de los pesos
-pre-entrenados en COCO~\cite{lin2014coco}, que tiene 80 clases. El número de clases se
+pre-entrenados en COCO, que tiene 80 clases. El número de clases se
 define en el archivo de configuración del dataset (\texttt{nc: 1}, clase \textit{smoke}):
 al iniciar el entrenamiento, Ultralytics reconstruye la cabeza para una única clase,
 transfiere los pesos de todas las capas compatibles (349 de 355 tensores) y reinicializa
@@ -145,26 +145,13 @@ que, a simple vista, parece una segunda columna de humo sin anotar; esas detecci
 cuentan como falsos positivos.
 
 % ----------------------------------------------------------------------------
-% Entradas para el archivo .bib (si no están ya). park2024wildfire está en la
-% sección de RT-DETR.
-% ----------------------------------------------------------------------------
-% @inproceedings{redmon2016yolo,
-%   title     = {You Only Look Once: Unified, Real-Time Object Detection},
-%   author    = {Redmon, Joseph and Divvala, Santosh and Girshick, Ross and Farhadi, Ali},
-%   booktitle = {Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)},
-%   pages     = {779--788},
-%   year      = {2016}
-% }
-% @misc{jocher2023yolov8,
-%   title  = {Ultralytics {YOLOv8}},
-%   author = {Jocher, Glenn and Chaurasia, Ayush and Qiu, Jing},
-%   year   = {2023},
-%   url    = {https://github.com/ultralytics/ultralytics}
-% }
-% @inproceedings{lin2014coco,
-%   title     = {Microsoft {COCO}: Common Objects in Context},
-%   author    = {Lin, Tsung-Yi and Maire, Michael and Belongie, Serge and Hays, James and Perona, Pietro and Ramanan, Deva and Doll{\'a}r, Piotr and Zitnick, C. Lawrence},
-%   booktitle = {European Conference on Computer Vision (ECCV)},
-%   pages     = {740--755},
-%   year      = {2014}
+% Bibliografía: cita solo park2024wildfire (si no está ya en referencias.bib):
+% @article{park2024wildfire,
+%   title   = {Wildfire Smoke Detection Enhanced by Image Augmentation with {StyleGAN2-ADA} for {YOLOv8} and {RT-DETR} Models},
+%   author  = {Park, Ganghyun and Lee, Yangwon},
+%   journal = {Fire},
+%   volume  = {7},
+%   number  = {10},
+%   pages   = {369},
+%   year    = {2024}
 % }
