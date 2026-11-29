@@ -1,0 +1,158 @@
+% ============================================================================
+% Borrador de la sección RT-DETR (rol RT-DETR) para el paper IEEE del Grupo 2.
+% Pegar dentro de la sección "Metodología" en Overleaf.
+% v3: valores de la corrida final de 03_train_rtdetr.ipynb (T4, ultralytics 8.4.220, 50 épocas).
+% Quedan \textbf{XX} solo donde el dato no sale de este notebook (p. ej. D-Fire).
+% Las líneas "% VERIFICAR" son afirmaciones que conviene chequear contra el paper
+% original de RT-DETR o la documentación de Ultralytics antes de entregar.
+% ============================================================================
+
+\subsection{Modelo basado en \textit{transformers}: RT-DETR}
+
+RT-DETR~\cite{zhao2023detrs} es un detector de objetos en tiempo real basado en la
+arquitectura DETR. A diferencia de los detectores de una etapa basados en
+convoluciones, como YOLOv8, produce directamente un conjunto de cajas mediante un
+decodificador de \textit{transformers} y no necesita la supresión de no-máximos
+(NMS) como paso de posprocesado, lo que elimina un umbral adicional y simplifica la
+medición de la latencia. % VERIFICAR: sin NMS (propuesta central del paper)
+Sus dos componentes principales son un codificador híbrido eficiente, que separa la
+interacción dentro de cada escala de la fusión entre escalas para reducir el costo
+de atención sobre mapas de características de varias resoluciones, y un mecanismo de
+selección de consultas iniciales para el decodificador. % VERIFICAR: nombres exactos
+En este trabajo se usa la variante \texttt{rtdetr-l} de la biblioteca
+Ultralytics, con pesos pre-entrenados en COCO. % VERIFICAR: backbone HGNetv2 en rtdetr-l
+
+\subsection{Protocolo de entrenamiento de RT-DETR}
+
+Se realizó \textit{fine-tuning} de todos los pesos del modelo sobre Wildfire Smoke,
+una única clase (\textit{smoke}), con imágenes redimensionadas a \textbf{640}\,px.
+Los parámetros comunes a ambos modelos (resolución, número máximo de épocas,
+tamaño de lote, \textit{early stopping}, semilla y \textit{data augmentation}) se
+leen de un mismo archivo de configuración versionado, de modo que ningún valor
+difiere entre YOLOv8 y RT-DETR. El conjunto de entrenamiento se usó para ajustar los
+pesos, el de validación para detener el entrenamiento y elegir la mejor época, y el
+de test solo para reportar resultados.
+
+\textbf{Optimizador.} RT-DETR, por ser un \textit{transformer}, suele entrenarse con
+AdamW y una tasa de aprendizaje del orden de $10^{-4}$, mientras que YOLOv8 se
+entrena habitualmente con SGD y $10^{-2}$. Antes del entrenamiento final se
+comparó, con 5 épocas por opción y las mismas condiciones, SGD ($lr = 0{,}01$) con
+AdamW ($lr = 10^{-4}$) sobre validación: se obtuvo un mAP50 de \textbf{0{,}653} y \textbf{0{,}049}
+respectivamente (mAP50-95 de 0{,}302 y 0{,}018). Se adoptó SGD porque con el presupuesto de
+épocas disponible AdamW con $10^{-4}$ apenas empezó a converger, y porque permite usar los
+mismos hiperparámetros que YOLOv8. Cabe aclarar que el piloto es de solo 5 épocas, por lo
+que muestra la velocidad de convergencia y no descarta que AdamW alcance un resultado
+similar con un entrenamiento más largo.
+
+\textbf{Parámetros.} Lote de 8 imágenes, hasta 50 épocas con \textit{early stopping}
+de paciencia 15 sobre el mAP de validación, semilla 42 y modo determinístico de PyTorch
+cuando la GPU lo permite.
+
+\textbf{Evaluación.} Se reportan mAP50 y mAP50-95 (con umbral de confianza 0{,}001,
+convención habitual para calcular mAP) y precisión, \textit{recall} y F1 con un
+umbral de confianza fijo de \textbf{0{,}25} y un IoU mínimo de 0{,}5 para considerar
+correcta una detección. La latencia se midió por imagen (lote de 1) en una GPU
+NVIDIA T4 de Google Colab. Además, se calculó el \textit{recall} según el tamaño del
+humo (\textbf{pequeño}, \textbf{mediano}, \textbf{grande}, definidos por el área de la caja respecto de la
+imagen), para contrastar la observación de Park y Lee~\cite{park2024wildfire} de que
+RT-DETR detecta mejor el humo pequeño.
+
+% ----------------------------------------------------------------------------
+% Resultados de RT-DETR (pegar en la sección "Resultados"; requiere booktabs)
+% ----------------------------------------------------------------------------
+\subsection{Resultados de RT-DETR}
+
+El entrenamiento completó las 50 épocas (36{,}4 minutos en la T4) sin activar el \textit{early stopping},
+y la mejor época según el mAP50 de validación fue la 40. La curva de validación sigue
+oscilando entre épocas (Fig.~\ref{fig:rtdetr_curvas}), con un mAP50 que se mueve entre 0{,}59 y 0{,}67
+desde la época 30, por lo que la elección de la mejor época depende en parte de una
+fluctuación favorable; esto es esperable con un conjunto de validación de 147 imágenes, todas con humo.
+
+La Tabla~\ref{tab:rtdetr} resume el desempeño. En validación RT-DETR alcanzó un mAP50 de
+0{,}672 y un mAP50-95 de 0{,}309, y en test un mAP50 de 0{,}962 y un mAP50-95 de 0{,}515.
+Con un umbral de confianza de 0{,}25 y un IoU mínimo de 0{,}5, la precisión fue de 0{,}37 en
+validación y 0{,}71 en test, el \textit{recall} de 0{,}71 y 0{,}96, y el F1 de 0{,}49 y 0{,}81.
+La latencia fue de 45--48\,ms por imagen en la T4 con lote 1, incluyendo preprocesado y
+posprocesado.
+
+\begin{table}[t]
+\centering
+\caption{Desempeño de RT-DETR en Wildfire Smoke (división por cámara). P, R y F1 con conf.\ $\geq 0{,}25$ e IoU $\geq 0{,}5$.}
+\label{tab:rtdetr}
+\begin{tabular}{lrrrrrr}
+\toprule
+Conjunto & mAP50 & mAP50-95 & P & R & F1 & ms/img \\
+\midrule
+Validación & 0{,}672 & 0{,}309 & 0{,}37 & 0{,}71 & 0{,}49 & 45{,}2 \\
+Test       & 0{,}962 & 0{,}515 & 0{,}71 & 0{,}96 & 0{,}81 & 47{,}6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{rtdetr_curvas.png}
+\caption{Pérdida, mAP y precisión/\textit{recall} de RT-DETR en validación por época; la línea punteada marca la mejor época.}
+\label{fig:rtdetr_curvas}
+\end{figure*}
+
+\textbf{Humo pequeño.} El \textit{recall} por tamaño fue, en test, de 0{,}96 para humo pequeño
+($<1\,\%$ de la imagen, 26 cajas), 0{,}91 para mediano (22) y 1{,}00 para grande (25); en validación,
+de 0{,}57 (58 cajas), 0{,}78 (77) y 0{,}92 (12). En validación el \textit{recall} aumenta con el tamaño del
+humo, como cabría esperar, pero en test el humo pequeño se detecta tan bien como el grande. Como las
+cámaras de test y validación son distintas y el número de cajas por categoría es chico, estos datos no
+alcanzan para confirmar ni refutar la observación de Park y Lee~\cite{park2024wildfire} de que RT-DETR
+detecta mejor el humo pequeño.
+
+\textbf{Diferencia entre validación y test.} El test supera a la validación en 0{,}29 de mAP50.
+Como la división es por cámara, ambos conjuntos contienen escenas distintas (la proporción de
+humo pequeño es similar, 36\,\% en test y 39\,\% en validación, así que el tamaño no alcanza para
+explicar la diferencia), y con 147 y 73 imágenes la incertidumbre es grande; probablemente
+influyen las condiciones propias de cada cámara. Por eso las cifras de validación y test deben leerse
+como dos estimaciones independientes y no como un valor y su error de generalización.
+
+\textbf{Precisión.} Con conf.\ $\geq 0{,}25$ la precisión es mucho menor en validación (0{,}37, con
+175 falsos positivos contra 104 aciertos) que en test (0{,}71, con 29 contra 70). En las imágenes de
+ejemplo de test (Fig.~\ref{fig:rtdetr_ej}) las cajas correctas tienen confianza de 0{,}76 a 0{,}85, y los
+falsos positivos son cajas pequeñas de baja confianza (0{,}25--0{,}31) en el borde izquierdo o sobre el
+horizonte, repetidas en capturas de una misma cámara. Subir el umbral de confianza mejoraría la precisión
+a costa de \textit{recall}. En el conjunto de test no hay imágenes sin humo, por lo que no se pudo medir la
+tasa de falsas alarmas sobre escenas sin incendio, que es la métrica más relevante para un sistema de
+alerta temprana.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{rtdetr_ejemplos_test.png}
+\caption{Predicciones de RT-DETR en test: cajas reales en verde y predichas en rojo, con su confianza.}
+\label{fig:rtdetr_ej}
+\end{figure}
+
+\textbf{Variabilidad entre corridas.} Una corrida anterior con la misma configuración y la misma semilla
+(el entrenamiento en GPU no es completamente determinístico) cortó por \textit{early stopping} en la
+época 29 y dio un mAP50 de 0{,}681 en validación y de 0{,}934 en test, frente a 0{,}672 y 0{,}962 en la
+corrida reportada. Por eso los resultados corresponden a una sola corrida y no deben interpretarse como
+diferencias finas entre modelos.
+
+% PENDIENTE (no sale de este notebook): mAP50 sobre D-Fire sin reentrenar y caída respecto de
+% Wildfire Smoke; completar con el notebook de evaluación cruzada del grupo.
+% Comparación con YOLOv8: usar los números de results/yolov8_*.csv (mismo split y config).
+% Figuras: results/rtdetr_curvas.png y results/rtdetr_ejemplos_test.png (ajustar la ruta en \includegraphics si el paper las busca en otra carpeta).
+
+% ----------------------------------------------------------------------------
+% Entradas para el archivo .bib (si no están ya; completar autores con los nombres completos de las fuentes):
+% ----------------------------------------------------------------------------
+% @article{zhao2023detrs,
+%   title   = {{DETRs} Beat {YOLOs} on Real-time Object Detection},
+%   author  = {Zhao, Y. and others},
+%   journal = {arXiv preprint arXiv:2304.08069},
+%   year    = {2023}
+% }
+% @article{park2024wildfire,
+%   title   = {Wildfire Smoke Detection Enhanced by Image Augmentation with {StyleGAN2-ADA} for {YOLOv8} and {RT-DETR} Models},
+%   author  = {Park, G. and Lee, Y.},
+%   journal = {Fire},
+%   volume  = {7},
+%   number  = {10},
+%   pages   = {369},
+%   year    = {2024}
+% }
