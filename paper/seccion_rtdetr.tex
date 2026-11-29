@@ -50,10 +50,10 @@ cuando la GPU lo permite.
 convención habitual para calcular mAP) y precisión, \textit{recall} y F1 con un
 umbral de confianza fijo y un IoU mínimo de 0{,}5 para considerar correcta una
 detección. Siguiendo el criterio acordado, el umbral de cada modelo se elige en validación como
-el más alto con el que se detecta al menos el 90\,\% de los humos (\textit{recall} $\geq 0{,}90$) y se
-mantiene fijo en test, en D-Fire y en la demostración; en los resultados preliminares de este
-documento se usó el valor inicial de 0{,}25. La latencia se midió por imagen (lote de 1) en una GPU
-NVIDIA T4 de Google Colab. Además, se calculó el \textit{recall} según el tamaño del
+el más alto con el que se detecta al menos el 90\,\% de los humos (\textit{recall} $\geq 0{,}90$); si
+ningún umbral alcanza ese \textit{recall}, se usa el que maximiza el F1. El umbral elegido se
+mantiene fijo en test, en D-Fire y en la demostración. La latencia se midió por imagen (lote de 1) en
+una GPU NVIDIA T4 de Google Colab. Además, se calculó el \textit{recall} según el tamaño del
 humo (pequeño, mediano y grande, definidos por el área de la caja respecto de la
 imagen), para contrastar la observación de Park y Lee~\cite{park2024wildfire} de que
 RT-DETR detecta mejor el humo pequeño.
@@ -71,21 +71,24 @@ fluctuación favorable; esto es esperable con un conjunto de validación de 147 
 
 La Tabla~\ref{tab:rtdetr} resume el desempeño. En validación RT-DETR alcanzó un mAP50 de
 0{,}672 y un mAP50-95 de 0{,}309, y en test un mAP50 de 0{,}962 y un mAP50-95 de 0{,}515.
-Con un umbral de confianza de 0{,}25 y un IoU mínimo de 0{,}5, la precisión fue de 0{,}37 en
-validación y 0{,}71 en test, el \textit{recall} de 0{,}71 y 0{,}96, y el F1 de 0{,}49 y 0{,}81.
-La latencia fue de 45--48\,ms por imagen en la T4 con lote 1, incluyendo preprocesado y
-posprocesado.
+En validación ningún umbral de confianza alcanzó el \textit{recall} objetivo de 0{,}90: el máximo, en el rango de umbrales evaluado (0{,}05 a 0{,}95), fue
+0{,}86, con un umbral de 0{,}05 y una precisión de 0{,}05 (2\,690 falsos positivos para 127
+aciertos). Por eso se aplicó el criterio de respaldo y se eligió el umbral que maximiza el F1 en
+validación, 0{,}59. Con ese umbral y un IoU mínimo de 0{,}5, la precisión fue de 0{,}82 en
+validación y 0{,}96 en test, el \textit{recall} de 0{,}63 y 0{,}95, y el F1 de 0{,}72 y 0{,}95.
+La latencia fue de 41 a 48\,ms por imagen en la T4 con lote 1, según la sesión de Colab,
+incluyendo preprocesado y posprocesado.
 
 \begin{table}[t]
 \centering
-\caption{Desempeño de RT-DETR en Wildfire Smoke (división por cámara). P, R y F1 con conf.\ $\geq 0{,}25$ e IoU $\geq 0{,}5$.}
+\caption{Desempeño de RT-DETR en Wildfire Smoke (división por cámara). P, R y F1 con el umbral elegido en validación (conf.\ $\geq 0{,}59$) e IoU $\geq 0{,}5$.}
 \label{tab:rtdetr}
 \begin{tabular}{lrrrrrr}
 \toprule
 Conjunto & mAP50 & mAP50-95 & P & R & F1 & ms/img \\
 \midrule
-Validación & 0{,}672 & 0{,}309 & 0{,}37 & 0{,}71 & 0{,}49 & 45{,}2 \\
-Test       & 0{,}962 & 0{,}515 & 0{,}71 & 0{,}96 & 0{,}81 & 47{,}6 \\
+Validación & 0{,}672 & 0{,}309 & 0{,}82 & 0{,}63 & 0{,}72 & 41{,}4 \\
+Test       & 0{,}962 & 0{,}515 & 0{,}96 & 0{,}95 & 0{,}95 & 42{,}2 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -97,13 +100,13 @@ Test       & 0{,}962 & 0{,}515 & 0{,}71 & 0{,}96 & 0{,}81 & 47{,}6 \\
 \label{fig:rtdetr_curvas}
 \end{figure*}
 
-\textbf{Humo pequeño.} El \textit{recall} por tamaño fue, en test, de 0{,}96 para humo pequeño
-($<1\,\%$ de la imagen, 26 cajas), 0{,}91 para mediano (22) y 1{,}00 para grande (25); en validación,
-de 0{,}57 (58 cajas), 0{,}78 (77) y 0{,}92 (12). En validación el \textit{recall} aumenta con el tamaño del
-humo, como cabría esperar, pero en test el humo pequeño se detecta tan bien como el grande. Como las
-cámaras de test y validación son distintas y el número de cajas por categoría es chico, estos datos no
-alcanzan para confirmar ni refutar la observación de Park y Lee~\cite{park2024wildfire} de que RT-DETR
-detecta mejor el humo pequeño.
+\textbf{Humo pequeño.} Con el umbral de 0{,}59, el \textit{recall} por tamaño fue, en test, de 0{,}92 para humo
+pequeño ($<1\,\%$ de la imagen, 26 cajas), 0{,}91 para mediano (22) y 1{,}00 para grande (25); en validación,
+de 0{,}43 (58 cajas), 0{,}74 (77) y 0{,}92 (12). En validación el \textit{recall} aumenta con el tamaño del
+humo, como cabría esperar, y el humo pequeño es el más afectado por el umbral más alto (con conf.\ 0{,}25 era de 0{,}57),
+pero en test el humo pequeño se detecta casi tan bien como el grande. Como las cámaras de test y validación son
+distintas y el número de cajas por categoría es chico, estos datos no alcanzan para confirmar ni refutar la
+observación de Park y Lee~\cite{park2024wildfire} de que RT-DETR detecta mejor el humo pequeño.
 
 \textbf{Diferencia entre validación y test.} El test supera a la validación en 0{,}29 de mAP50.
 Como la división es por cámara, ambos conjuntos contienen escenas distintas (la proporción de
@@ -112,14 +115,16 @@ explicar la diferencia), y con 147 y 73 imágenes la incertidumbre es grande; pr
 influyen las condiciones propias de cada cámara. Por eso las cifras de validación y test deben leerse
 como dos estimaciones independientes y no como un valor y su error de generalización.
 
-\textbf{Precisión.} Con conf.\ $\geq 0{,}25$ la precisión es mucho menor en validación (0{,}37, con
-175 falsos positivos contra 104 aciertos) que en test (0{,}71, con 29 contra 70). En las imágenes de
-ejemplo de test (Fig.~\ref{fig:rtdetr_ej}) las cajas correctas tienen confianza de 0{,}76 a 0{,}85, y los
-falsos positivos son cajas pequeñas de baja confianza (0{,}25--0{,}31) en el borde izquierdo o sobre el
-horizonte, repetidas en capturas de una misma cámara. Subir el umbral de confianza mejoraría la precisión
-a costa de \textit{recall}. En el conjunto de test no hay imágenes sin humo, por lo que no se pudo medir la
-tasa de falsas alarmas sobre escenas sin incendio, que es la métrica más relevante para un sistema de
-alerta temprana.
+\textbf{Precisión y umbral.} El umbral inicial de 0{,}25 dejaba una precisión baja, sobre todo en
+validación (0{,}37, con 175 falsos positivos contra 104 aciertos; en test, 0{,}71, con 29 contra 70). En las
+imágenes de ejemplo de test (Fig.~\ref{fig:rtdetr_ej}) las cajas correctas tienen confianza de 0{,}76 a 0{,}85,
+y los falsos positivos son cajas pequeñas de baja confianza (0{,}25--0{,}31) en el borde izquierdo o sobre el
+horizonte, repetidas en capturas de una misma cámara; todas quedan por debajo del umbral de 0{,}59. Con ese
+umbral los falsos positivos bajan a 20 en validación y a 3 en test, a costa de \textit{recall} en validación (de
+0{,}71 a 0{,}63; en test, de 0{,}96 a 0{,}95). El compromiso es desfavorable para el objetivo de alerta
+temprana, en el que perder un humo es peor que una falsa alarma, pero el criterio de \textit{recall} $\geq 0{,}90$ no
+es alcanzable en validación sin una precisión inutilizable. En el conjunto de test no hay imágenes sin humo, por lo
+que no se pudo medir la tasa de falsas alarmas sobre escenas sin incendio.
 
 \begin{figure}[t]
 \centering
@@ -138,19 +143,16 @@ diferencias finas entre modelos.
 % Aporte de RT-DETR para la sección "Conclusiones" (completar la comparación
 % con YOLOv8 cuando estén los resultados de 04_evaluacion.ipynb):
 % ----------------------------------------------------------------------------
-% RT-DETR detectó el humo con un mAP50 de 0{,}67 en validación y de 0{,}96 en test, con un
-% \textit{recall} de 0{,}71 y 0{,}96 con conf.\ $\geq 0{,}25$ y 45--48\,ms por imagen en una T4, lo que
-% lo hace viable para procesamiento casi en tiempo real. Su principal debilidad fue la precisión
-% (0{,}37 en validación y 0{,}71 en test), debida a falsos positivos de baja confianza que un umbral
-% más alto eliminaría a costa de \textit{recall}. La diferencia entre validación y test, la
+% RT-DETR detectó el humo con un mAP50 de 0{,}67 en validación y de 0{,}96 en test, y con el umbral de
+% 0{,}59 elegido en validación obtuvo un F1 de 0{,}72 y 0{,}95 y una latencia de 41--48\,ms por imagen en una T4, lo que
+% lo hace viable para procesamiento casi en tiempo real. Su principal debilidad fue el compromiso entre
+% precisión y \textit{recall} en validación: ningún umbral alcanzó el \textit{recall} de 0{,}90 (máximo 0{,}86, con
+% precisión de 0{,}05). La diferencia entre validación y test, la
 % variabilidad observada entre corridas y el tamaño reducido de los conjuntos impiden atribuir
 % diferencias finas a la arquitectura. Con estos datos no se puede afirmar que RT-DETR detecte mejor el
 % humo pequeño; para concluir sobre RT-DETR frente a YOLOv8 se requiere comparar ambos modelos con el
 % mismo \textit{split}, la misma configuración y, idealmente, varias semillas e imágenes sin humo.
 
-% PENDIENTE (sección 5b del notebook 03): reemplazar la precisión, el recall y el F1 de la tabla
-% (calculados con conf 0,25) por los del umbral propio de RT-DETR elegido en validación
-% (recall >= 0,90) y actualizar los párrafos "Precisión" y "Humo pequeño" con esos valores.
 % D-Fire (evaluación externa): la realiza Elian; incorporar su resultado de RT-DETR en el paper.
 
 % ----------------------------------------------------------------------------
