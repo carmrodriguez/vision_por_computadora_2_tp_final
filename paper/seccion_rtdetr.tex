@@ -2,9 +2,7 @@
 % Borrador de la sección RT-DETR (rol RT-DETR) para el paper IEEE del Grupo 2.
 % Pegar dentro de la sección "Metodología" en Overleaf.
 % v3: valores de la corrida final de 03_train_rtdetr.ipynb (T4, ultralytics 8.4.220, 50 épocas).
-% Quedan \textbf{XX} solo donde el dato no sale de este notebook (p. ej. D-Fire).
-% Las líneas "% VERIFICAR" son afirmaciones que conviene chequear contra el paper
-% original de RT-DETR o la documentación de Ultralytics antes de entregar.
+% D-Fire (evaluación externa): la realiza Elian; no sale de este notebook.
 % ============================================================================
 
 \subsection{Modelo basado en \textit{transformers}: RT-DETR}
@@ -14,22 +12,22 @@ arquitectura DETR. A diferencia de los detectores de una etapa basados en
 convoluciones, como YOLOv8, produce directamente un conjunto de cajas mediante un
 decodificador de \textit{transformers} y no necesita la supresión de no-máximos
 (NMS) como paso de posprocesado, lo que elimina un umbral adicional y simplifica la
-medición de la latencia. % VERIFICAR: sin NMS (propuesta central del paper)
+medición de la latencia.
 Sus dos componentes principales son un codificador híbrido eficiente, que separa la
 interacción dentro de cada escala de la fusión entre escalas para reducir el costo
 de atención sobre mapas de características de varias resoluciones, y un mecanismo de
-selección de consultas iniciales para el decodificador. % VERIFICAR: nombres exactos
+selección de consultas iniciales de mínima incertidumbre para el decodificador.
 En este trabajo se usa la variante \texttt{rtdetr-l} de la biblioteca
-Ultralytics, con pesos pre-entrenados en COCO. % VERIFICAR: backbone HGNetv2 en rtdetr-l
+Ultralytics, con pesos pre-entrenados en COCO.
 
 \subsection{Protocolo de entrenamiento de RT-DETR}
 
 Se realizó \textit{fine-tuning} de todos los pesos del modelo sobre Wildfire Smoke,
-una única clase (\textit{smoke}), con imágenes redimensionadas a \textbf{640}\,px.
+una única clase (\textit{smoke}), con imágenes redimensionadas a 640\,px.
 Los parámetros comunes a ambos modelos (resolución, número máximo de épocas,
-tamaño de lote, \textit{early stopping}, semilla y \textit{data augmentation}) se
-leen de un mismo archivo de configuración versionado, de modo que ningún valor
-difiere entre YOLOv8 y RT-DETR. El conjunto de entrenamiento se usó para ajustar los
+tamaño de lote, paciencia del \textit{early stopping} y semilla) se leen de un mismo archivo de configuración versionado, de modo que esos valores
+no difieren entre YOLOv8 y RT-DETR; el optimizador se elige para cada modelo, como se explica a continuación. La \textit{data augmentation} es la predeterminada de
+Ultralytics en ambos casos. El conjunto de entrenamiento se usó para ajustar los
 pesos, el de validación para detener el entrenamiento y elegir la mejor época, y el
 de test solo para reportar resultados.
 
@@ -37,10 +35,10 @@ de test solo para reportar resultados.
 AdamW y una tasa de aprendizaje del orden de $10^{-4}$, mientras que YOLOv8 se
 entrena habitualmente con SGD y $10^{-2}$. Antes del entrenamiento final se
 comparó, con 5 épocas por opción y las mismas condiciones, SGD ($lr = 0{,}01$) con
-AdamW ($lr = 10^{-4}$) sobre validación: se obtuvo un mAP50 de \textbf{0{,}653} y \textbf{0{,}049}
-respectivamente (mAP50-95 de 0{,}302 y 0{,}018). Se adoptó SGD porque con el presupuesto de
-épocas disponible AdamW con $10^{-4}$ apenas empezó a converger, y porque permite usar los
-mismos hiperparámetros que YOLOv8. Cabe aclarar que el piloto es de solo 5 épocas, por lo
+AdamW ($lr = 10^{-4}$) sobre validación: se obtuvo un mAP50 de 0{,}653 y 0{,}049
+respectivamente (mAP50-95 de 0{,}302 y 0{,}018). Siguiendo el criterio acordado para ambos modelos (se adopta el optimizador con mayor mAP50-95 en
+validación), se eligió SGD, que además coincide con la configuración común: con el presupuesto de
+épocas del piloto, AdamW con $10^{-4}$ apenas empezó a converger. Cabe aclarar que el piloto es de solo 5 épocas, por lo
 que muestra la velocidad de convergencia y no descarta que AdamW alcance un resultado
 similar con un entrenamiento más largo.
 
@@ -50,10 +48,13 @@ cuando la GPU lo permite.
 
 \textbf{Evaluación.} Se reportan mAP50 y mAP50-95 (con umbral de confianza 0{,}001,
 convención habitual para calcular mAP) y precisión, \textit{recall} y F1 con un
-umbral de confianza fijo de \textbf{0{,}25} y un IoU mínimo de 0{,}5 para considerar
-correcta una detección. La latencia se midió por imagen (lote de 1) en una GPU
+umbral de confianza fijo y un IoU mínimo de 0{,}5 para considerar correcta una
+detección. Siguiendo el criterio acordado, el umbral de cada modelo se elige en validación como
+el más alto con el que se detecta al menos el 90\,\% de los humos (\textit{recall} $\geq 0{,}90$) y se
+mantiene fijo en test, en D-Fire y en la demostración; en los resultados preliminares de este
+documento se usó el valor inicial de 0{,}25. La latencia se midió por imagen (lote de 1) en una GPU
 NVIDIA T4 de Google Colab. Además, se calculó el \textit{recall} según el tamaño del
-humo (\textbf{pequeño}, \textbf{mediano}, \textbf{grande}, definidos por el área de la caja respecto de la
+humo (pequeño, mediano y grande, definidos por el área de la caja respecto de la
 imagen), para contrastar la observación de Park y Lee~\cite{park2024wildfire} de que
 RT-DETR detecta mejor el humo pequeño.
 
@@ -133,17 +134,31 @@ alerta temprana.
 corrida reportada. Por eso los resultados corresponden a una sola corrida y no deben interpretarse como
 diferencias finas entre modelos.
 
-% PENDIENTE (no sale de este notebook): mAP50 sobre D-Fire sin reentrenar y caída respecto de
-% Wildfire Smoke; completar con el notebook de evaluación cruzada del grupo.
-% Comparación con YOLOv8: usar los números de results/yolov8_*.csv (mismo split y config).
-% Figuras: results/rtdetr_curvas.png y results/rtdetr_ejemplos_test.png (ajustar la ruta en \includegraphics si el paper las busca en otra carpeta).
+% ----------------------------------------------------------------------------
+% Aporte de RT-DETR para la sección "Conclusiones" (completar la comparación
+% con YOLOv8 cuando estén los resultados de 04_evaluacion.ipynb):
+% ----------------------------------------------------------------------------
+% RT-DETR detectó el humo con un mAP50 de 0{,}67 en validación y de 0{,}96 en test, con un
+% \textit{recall} de 0{,}71 y 0{,}96 con conf.\ $\geq 0{,}25$ y 45--48\,ms por imagen en una T4, lo que
+% lo hace viable para procesamiento casi en tiempo real. Su principal debilidad fue la precisión
+% (0{,}37 en validación y 0{,}71 en test), debida a falsos positivos de baja confianza que un umbral
+% más alto eliminaría a costa de \textit{recall}. La diferencia entre validación y test, la
+% variabilidad observada entre corridas y el tamaño reducido de los conjuntos impiden atribuir
+% diferencias finas a la arquitectura. Con estos datos no se puede afirmar que RT-DETR detecte mejor el
+% humo pequeño; para concluir sobre RT-DETR frente a YOLOv8 se requiere comparar ambos modelos con el
+% mismo \textit{split}, la misma configuración y, idealmente, varias semillas e imágenes sin humo.
+
+% PENDIENTE (sección 5b del notebook 03): reemplazar la precisión, el recall y el F1 de la tabla
+% (calculados con conf 0,25) por los del umbral propio de RT-DETR elegido en validación
+% (recall >= 0,90) y actualizar los párrafos "Precisión" y "Humo pequeño" con esos valores.
+% D-Fire (evaluación externa): la realiza Elian; incorporar su resultado de RT-DETR en el paper.
 
 % ----------------------------------------------------------------------------
 % Entradas para el archivo .bib (si no están ya; completar autores con los nombres completos de las fuentes):
 % ----------------------------------------------------------------------------
 % @article{zhao2023detrs,
 %   title   = {{DETRs} Beat {YOLOs} on Real-time Object Detection},
-%   author  = {Zhao, Y. and others},
+%   author  = {Zhao, Yian and Lv, Wenyu and Xu, Shangliang and Wei, Jinman and Wang, Guanzhong and Dang, Qingqing and Liu, Yi and Chen, Jie},
 %   journal = {arXiv preprint arXiv:2304.08069},
 %   year    = {2023}
 % }
