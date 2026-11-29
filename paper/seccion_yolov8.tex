@@ -103,10 +103,11 @@ generan 20\,000 imágenes sintéticas con StyleGAN2-ADA, de las que conservan
 5\,883, además de duplicar el conjunto con transformaciones básicas, hasta llegar a 18\,004
 imágenes de entrenamiento. Su división también es aleatoria (90/10), pero
 no se informa cómo se distribuyen las imágenes de cada cámara o de cada incendio entre
-entrenamiento y validación. Los resultados de este trabajo muestran que, con imágenes tomadas
-en secuencia por cámaras fijas, una división aleatoria puede introducir fuga de datos por
-incendio; por eso conviene tener en cuenta cómo se dividieron los datos al comparar métricas
-entre trabajos.
+entrenamiento y validación. A partir de lo observado aquí, sería necesario verificar que en esa
+división no haya imágenes de un mismo incendio en entrenamiento y en validación: si las hubiera,
+podría producirse la misma fuga de datos que en este trabajo, donde la división aleatoria más
+que duplicó el mAP50-95 (de 0{,}248 a 0{,}560) sin que el modelo detectara mejor incendios
+nuevos.
 
 \subsection{Resultados de YOLOv8}
 
