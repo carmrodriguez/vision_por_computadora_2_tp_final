@@ -1,0 +1,169 @@
+% ============================================================================
+% Sección "Metodología: modelo CNN" (YOLOv8) para el paper IEEE del Grupo 2.
+% Pegar dentro de la sección "Metodología" en Overleaf. Requiere booktabs.
+% Valores de los notebooks 02a_experimentos_yolo.ipynb y 02_train_yolov8.ipynb
+% (T4, ultralytics 8.4.220).
+% ============================================================================
+
+\subsection{Modelo basado en convoluciones: YOLOv8}
+
+YOLO~\cite{redmon2016yolo} es una familia de detectores de una etapa: una única red
+convolucional predice en una sola pasada las cajas y la clase de cada objeto, lo que la hace
+adecuada para el procesamiento en tiempo real que requiere la vigilancia con cámaras fijas.
+Se usó YOLOv8~\cite{jocher2023yolov8}, que consta de un \textit{backbone} convolucional
+que extrae características, un \textit{neck} que las combina en tres escalas y una cabeza
+desacoplada, con una rama para las cajas y otra para la clase. Se partió de los pesos
+pre-entrenados en COCO~\cite{lin2014coco}, que tiene 80 clases. El número de clases se
+define en el archivo de configuración del dataset (\texttt{nc: 1}, clase \textit{smoke}):
+al iniciar el entrenamiento, Ultralytics reconstruye la cabeza para una única clase,
+transfiere los pesos de todas las capas compatibles (349 de 355 tensores) y reinicializa
+solo la última capa de la rama de clasificación en cada escala. Se entrenó la red completa
+(\textit{fine-tuning}).
+
+\subsection{Selección de la configuración}
+
+La configuración base fue la común a ambos modelos: 640\,px, lote de 8 imágenes, hasta 50
+épocas con \textit{early stopping} de paciencia 15, SGD con $lr = 0{,}01$, semilla 42 y la
+\textit{data augmentation} predeterminada de Ultralytics, aplicada en línea solo sobre
+entrenamiento. Sobre esa base se cambió una variable por vez y cada variante se comparó en
+validación. El criterio se fijó antes de las pruebas: el mayor mAP50-95 con al menos 20
+imágenes por segundo; ante una diferencia menor a un punto, el mayor \textit{recall} y luego
+el modelo más liviano (o SGD, en el caso del optimizador). La Tabla~\ref{tab:yolo_sel}
+resume las pruebas.
+
+\begin{table}[!htb]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Selección de la configuración de YOLOv8 en validación (división por cámara). Una variable por vez respecto de la configuración base (SGD, 50 épocas, \texttt{freeze=0}).}
+\label{tab:yolo_sel}
+\begin{tabular}{lrrrr}
+\toprule
+Variante & Parám. & mAP50 & mAP50-95 & R \\
+\midrule
+YOLOv8n               & 3{,}1\,M  & 0{,}530 & 0{,}234 & 0{,}55 \\
+YOLOv8s               & 11{,}1\,M & 0{,}565 & 0{,}248 & 0{,}56 \\
+YOLOv8m               & 25{,}9\,M & 0{,}510 & 0{,}200 & 0{,}50 \\
+\midrule
+YOLOv8s, 100 épocas   & 11{,}1\,M & 0{,}607 & 0{,}259 & 0{,}57 \\
+YOLOv8s, \texttt{freeze=10} & 11{,}1\,M & 0{,}480 & 0{,}201 & 0{,}52 \\
+\textbf{YOLOv8s, AdamW} & 11{,}1\,M & \textbf{0{,}651} & \textbf{0{,}272} & 0{,}54 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Tamaño.} Como en Park y Lee~\cite{park2024wildfire}, que comparan las escalas S, M,
+L y X de YOLOv8, se evaluaron varias escalas. YOLOv8s superó a YOLOv8n y a YOLOv8m. Que el
+modelo mediano, con más del doble de parámetros, rinda menos indica que con 517 imágenes de
+entrenamiento la capacidad adicional no se aprovecha y el modelo sobreajusta. En el mismo
+sentido, Park y Lee, con 6\,190 imágenes de entrenamiento, obtienen un AP@0.5:0.95 de 0{,}570
+con YOLOv8S y de 0{,}580 con YOLOv8X: agrandar el modelo mejora apenas un punto aun con doce
+veces más datos. YOLOv8x no se evaluó por ese motivo y por su costo de cómputo.
+\textbf{Épocas.} YOLOv8s llegó a las 50 épocas sin activar el \textit{early stopping}, por lo
+que se probó con 100: el entrenamiento se detuvo en la época 65 y la diferencia de 1{,}1
+puntos queda dentro de la oscilación del mAP50-95 en validación entre épocas consecutivas
+(5 a 10 puntos), mientras que la pérdida de validación empezó a subir. Se mantuvieron 50 épocas.
+\textbf{\textit{Fine-tuning} o extracción de características.} Con el \textit{backbone}
+congelado (\texttt{freeze=10}) el modelo se estancó en la época 12 y perdió 4{,}7 puntos: el
+humo difiere de los objetos de COCO y el \textit{backbone} necesita adaptarse.
+\textbf{Optimizador.} AdamW con $lr = 0{,}001$, comparado con SGD con el entrenamiento
+completo, mejoró 2{,}4 puntos de mAP50-95 y 8{,}6 de mAP50, por lo que se eligió AdamW.
+
+La configuración final es YOLOv8s con AdamW ($lr = 0{,}001$), 50 épocas y \textit{fine-tuning}
+completo. El entrenamiento definitivo, repetido con la misma semilla, reprodujo exactamente
+el resultado de la prueba (40 épocas, mejor época 25, 8{,}5 minutos en una GPU T4).
+
+\subsection{Control de fuga de datos}
+
+Para medir el efecto de la división original de Roboflow, el mismo YOLOv8s (SGD, 50 épocas)
+se entrenó con esa división aleatoria. En su validación alcanzó un mAP50 de 0{,}942, un
+mAP50-95 de 0{,}560 y un \textit{recall} de 0{,}91, frente a 0{,}565, 0{,}248 y 0{,}56 con la
+división por cámara. Para verificar si la diferencia se debía a imágenes casi idénticas, se
+calculó para cada imagen de validación su distancia a la imagen más parecida de
+entrenamiento con un \textit{hash} perceptual de la imagen completa (dHash de 256 bits). El
+rendimiento fue el mismo con y sin una casi gemela en entrenamiento (mAP50-95 de 0{,}561 con
+distancia $\leq 4$, 0{,}567 con distancia $> 4$ y 0{,}557 con distancia $> 8$): la fuga no
+es de imágenes duplicadas sino de \textit{incendios}. Las cámaras toman una foto cada pocos
+minutos; en la división aleatoria, fotos del mismo incendio quedan en entrenamiento y en
+validación, y aunque el humo cambie de forma, el modelo reconoce el mismo incendio en el
+mismo lugar del encuadre. Las 147 imágenes de esa validación pertenecen a cámaras presentes
+en su entrenamiento.
+
+Como el dataset no incluye la fecha de cada imagen, la cantidad de incendios se estimó
+agrupando, dentro de cada cámara, las cajas cuyos centros distan menos de 0{,}12 de la
+imagen: resultaron unas 19 zonas de humo en 15 cámaras (9 en entrenamiento, 7 en validación
+y 3 en test), con una sola zona en 11 de las 15 cámaras. Por lo tanto, la división por cámara
+equivale en la práctica a una división por incendio, y las 517 imágenes de entrenamiento
+representan unos 9 incendios fotografiados muchas veces. Esta escasez de incendios distintos
+explica el sobreajuste de YOLOv8m y que más épocas no mejoren el resultado.
+
+Como referencia, Park y Lee~\cite{park2024wildfire} parten de 6\,849 imágenes de casi 900
+cámaras (6\,190 para entrenamiento) y, como obtener imágenes reales de humo es difícil,
+generan 20\,000 imágenes sintéticas con StyleGAN2-ADA, de las que conservan
+5\,883, además de duplicar el conjunto con transformaciones básicas, hasta llegar a 18\,004
+imágenes de entrenamiento. Su división también es aleatoria (90/10), pero
+no se informa cómo se distribuyen las imágenes de cada cámara o de cada incendio entre
+entrenamiento y validación. Los resultados de este trabajo muestran que, con imágenes tomadas
+en secuencia por cámaras fijas, una división aleatoria puede introducir fuga de datos por
+incendio; por eso conviene tener en cuenta cómo se dividieron los datos al comparar métricas
+entre trabajos.
+
+\subsection{Resultados de YOLOv8}
+
+La Tabla~\ref{tab:yolo} resume el desempeño del modelo final. El umbral de confianza se eligió
+en validación con el criterio común a ambos modelos (el más alto con \textit{recall}
+$\geq 0{,}90$ o, si ninguno lo alcanza, el de mayor F1). Ningún umbral entre 0{,}05 y 0{,}95
+alcanzó ese \textit{recall} (el máximo fue 0{,}73, con precisión de 0{,}50), por lo que se
+eligió el de máximo F1: 0{,}11. El F1 es casi constante entre 0{,}10 y 0{,}25 (0{,}63 a
+0{,}65); respecto de 0{,}25, el umbral elegido sube el \textit{recall} de 0{,}51 a 0{,}64 en
+validación a costa de más falsos positivos (de 17 a 48). La latencia fue de 9 a 11\,ms por
+imagen con lote 1, alrededor de 100 imágenes por segundo.
+
+\begin{table}[!htb]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Desempeño de YOLOv8s en Wildfire Smoke (división por cámara). P, R y F1 con el umbral elegido en validación (conf.\ $\geq 0{,}11$) e IoU $\geq 0{,}5$.}
+\label{tab:yolo}
+\begin{tabular}{lrrrrrr}
+\toprule
+Conjunto & mAP50 & mAP50-95 & P & R & F1 & ms/img \\
+\midrule
+Validación & 0{,}651 & 0{,}272 & 0{,}66 & 0{,}64 & 0{,}65 & 9{,}2 \\
+Test       & 0{,}788 & 0{,}344 & 0{,}59 & 0{,}78 & 0{,}67 & 9{,}2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+En test, el \textit{recall} fue de 0{,}96 para el humo pequeño, 0{,}95 para el mediano y solo
+0{,}44 para el grande (25 cajas). El humo grande corresponde a una cámara con lente ojo de pez,
+en la que la columna es amplia y difusa: el modelo la detecta, pero la caja predicha queda
+desplazada y no alcanza un IoU de 0{,}5 con la real. Por otro lado, el dataset tiene
+exactamente una caja por imagen, y en otra cámara de test el modelo marca una segunda zona
+que, a simple vista, parece una segunda columna de humo sin anotar; esas detecciones se
+cuentan como falsos positivos.
+
+% ----------------------------------------------------------------------------
+% Entradas para el archivo .bib (si no están ya). park2024wildfire está en la
+% sección de RT-DETR.
+% ----------------------------------------------------------------------------
+% @inproceedings{redmon2016yolo,
+%   title     = {You Only Look Once: Unified, Real-Time Object Detection},
+%   author    = {Redmon, Joseph and Divvala, Santosh and Girshick, Ross and Farhadi, Ali},
+%   booktitle = {Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)},
+%   pages     = {779--788},
+%   year      = {2016}
+% }
+% @misc{jocher2023yolov8,
+%   title  = {Ultralytics {YOLOv8}},
+%   author = {Jocher, Glenn and Chaurasia, Ayush and Qiu, Jing},
+%   year   = {2023},
+%   url    = {https://github.com/ultralytics/ultralytics}
+% }
+% @inproceedings{lin2014coco,
+%   title     = {Microsoft {COCO}: Common Objects in Context},
+%   author    = {Lin, Tsung-Yi and Maire, Michael and Belongie, Serge and Hays, James and Perona, Pietro and Ramanan, Deva and Doll{\'a}r, Piotr and Zitnick, C. Lawrence},
+%   booktitle = {European Conference on Computer Vision (ECCV)},
+%   pages     = {740--755},
+%   year      = {2014}
+% }
