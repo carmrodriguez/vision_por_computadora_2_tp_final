@@ -1,0 +1,4 @@
+conjunto,imágenes,cajas de humo,imágenes sin humo,área mediana de la caja (% de la imagen)
+train,517,517,0,1.79
+valid,147,147,0,1.23
+test,73,73,0,1.56
