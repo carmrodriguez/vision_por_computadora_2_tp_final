@@ -39,6 +39,21 @@ models:
   yolov8: yolov8s.pt           # PENDIENTE: escala (n / s / m)
   rtdetr: rtdetr-l.pt
 
+experimentos_yolo:
+  # Experimentos de YOLO (notebook 02a). No forman parte de la comparación oficial;
+  # la configuración base (épocas, batch, optimizador, seed...) sale de la sección train.
+  drive_dir: /content/drive/MyDrive/TP_VPC2/runs   # las corridas se guardan en Drive para no perderlas
+  fase1: [yolov8n.pt, yolov8s.pt, yolov8m.pt]      # tamaño del modelo
+  fase1b_epocas: 100           # prueba de YOLOv8s con más épocas (resultado: no mejora, se mantienen 50)
+  freeze: 0                    # 0 = se entrena toda la red (fine-tuning); 10 = se congela el backbone (capas 0-9)
+  freeze_fe: 10                # prueba de feature extraction (resultado: peor, se mantiene freeze 0)
+  optimizador_alt: AdamW       # optimizador a comparar con el de la sección train (SGD)
+  lr0_alt: 0.001               # learning rate inicial para AdamW (más bajo que el de SGD)
+  fps_minimo: 20               # criterio de elección: al menos 20 imágenes por segundo (<= 50 ms)
+  empate_map: 0.01             # si dos modelos difieren menos de 1 punto de mAP50-95, desempata el recall
+  latencia_warmup: 10          # imágenes que se descartan al medir latencia (calentamiento de la GPU)
+  dist_zona_humo: 0.12         # estimación de incendios: cajas de una cámara a menos de esta distancia (fracción de la imagen) son la misma zona de humo
+
 train:
   imgsz: 640
   epochs: 50                   # PENDIENTE
