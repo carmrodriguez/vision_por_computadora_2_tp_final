@@ -33,14 +33,16 @@ de test solo para reportar resultados.
 
 \textbf{Optimizador.} RT-DETR, por ser un \textit{transformer}, suele entrenarse con
 AdamW y una tasa de aprendizaje del orden de $10^{-4}$, mientras que YOLOv8 se
-entrena habitualmente con SGD y $10^{-2}$. Antes del entrenamiento final se
-comparó, con 5 épocas por opción y las mismas condiciones, SGD ($lr = 0{,}01$) con
-AdamW ($lr = 10^{-4}$) sobre validación: se obtuvo un mAP50 de 0{,}653 y 0{,}049
-respectivamente (mAP50-95 de 0{,}302 y 0{,}018). Siguiendo el criterio acordado para ambos modelos (se adopta el optimizador con mayor mAP50-95 en
-validación), se eligió SGD, que además coincide con la configuración común: con el presupuesto de
-épocas del piloto, AdamW con $10^{-4}$ apenas empezó a converger. Cabe aclarar que el piloto es de solo 5 épocas, por lo
-que muestra la velocidad de convergencia y no descarta que AdamW alcance un resultado
-similar con un entrenamiento más largo.
+entrena habitualmente con SGD y $10^{-2}$. Antes del entrenamiento final se comparó, sobre validación y con las mismas
+condiciones, SGD ($lr = 0{,}01$) con AdamW ($lr = 10^{-4}$), primero con un piloto de
+5 épocas y luego con el mismo presupuesto del entrenamiento final (50 épocas), que es
+el que usó YOLOv8 para su comparación. El mAP50-95 fue de 0{,}302 y 0{,}018 con 5 épocas
+y de 0{,}309 y 0{,}258 con 50 épocas (mAP50 de 0{,}671 y 0{,}573), respectivamente.
+Siguiendo el criterio acordado para ambos modelos (se adopta el optimizador con mayor
+mAP50-95 en validación), se eligió SGD, que además coincide con la configuración común.
+AdamW avanzó más lento: superó 0{,}25 de mAP50-95 recién en la época 39, contra la 24 de SGD,
+y no se descarta que con más épocas o con otra tasa de aprendizaje se acerque. Cada opción
+se corrió una sola vez.
 
 \textbf{Parámetros.} Lote de 8 imágenes, hasta 50 épocas con \textit{early stopping}
 de paciencia 15 sobre el mAP de validación, semilla 42 y modo determinístico de PyTorch
