@@ -106,14 +106,19 @@ def prf1(tp, fp, fn):
 # --------------------------------------------------------------------------
 # Evaluación con umbral fijo y elección del umbral
 # --------------------------------------------------------------------------
-def evaluar_umbral_fijo(modelo, base, split, conf, imgsz, iou_min=0.5):
-    """TP, FP, FN, precisión, recall, F1, latencia (batch 1) y recall por tamaño con un umbral de confianza fijo."""
+def evaluar_umbral_fijo(modelo, base, split, conf, imgsz, iou, iou_min=0.5):
+    """TP, FP, FN, precisión, recall, F1, latencia (batch 1) y recall por tamaño con un umbral de confianza fijo.
+
+    iou: umbral de IoU de la NMS (eval.iou en config.yaml). Se pasa siempre explícito porque, si se omite,
+    Ultralytics usa su valor por defecto para predict (0,5 en la versión 8.4), distinto del de val (0,7).
+    iou_min: IoU mínimo entre predicción y caja real para contar un acierto.
+    """
     imgs = imagenes_de(carpeta_split(base, split))
     TP = FP = FN = 0
     gt_tam, gt_ok, tiempos = [], [], []
     imgs_fp = []                                   # imágenes sin humo en las que el modelo detecta humo
     for k, p in enumerate(imgs):
-        r = modelo.predict(source=str(p), conf=conf, imgsz=imgsz, verbose=False)[0]
+        r = modelo.predict(source=str(p), conf=conf, iou=iou, imgsz=imgsz, verbose=False)[0]
         pred = r.boxes.xyxyn.cpu().numpy(); confs = r.boxes.conf.cpu().numpy()
         gt = leer_cajas_yolo(etiqueta_de(p)); gt_xyxy = xywhn_a_xyxy(gt)
         tp, gt_det = emparejar(pred, confs, gt_xyxy, iou_min)
@@ -133,12 +138,15 @@ def evaluar_umbral_fijo(modelo, base, split, conf, imgsz, iou_min=0.5):
                 latencia_ms=float(np.mean(tiempos)) if tiempos else np.nan, recall_por_tamano=rec_tam, imgs_fp=imgs_fp)
 
 
-def barrido_umbral(modelo, base, split, imgsz, umbrales=UMBRALES, iou_min=0.5):
-    """TP, FP, FN, precisión, recall y F1 para cada umbral (una sola pasada con el umbral mínimo)."""
+def barrido_umbral(modelo, base, split, imgsz, iou, umbrales=UMBRALES, iou_min=0.5):
+    """TP, FP, FN, precisión, recall y F1 para cada umbral (una sola pasada con el umbral mínimo).
+
+    iou: umbral de IoU de la NMS (eval.iou en config.yaml), igual que en evaluar_umbral_fijo.
+    """
     imgs = imagenes_de(carpeta_split(base, split))
     preds = []
     for p in imgs:
-        r = modelo.predict(source=str(p), conf=float(umbrales.min()), imgsz=imgsz, verbose=False)[0]
+        r = modelo.predict(source=str(p), conf=float(umbrales.min()), iou=iou, imgsz=imgsz, verbose=False)[0]
         gt = xywhn_a_xyxy(leer_cajas_yolo(etiqueta_de(p)))
         preds.append((r.boxes.xyxyn.cpu().numpy(), r.boxes.conf.cpu().numpy(), gt))
     filas = []
