@@ -164,7 +164,7 @@ def generar_demo(cfg, out, modelos=("rtdetr", "yolov8"), video=None, imagenes=No
         if escritor is None:
             Path(out).parent.mkdir(parents=True, exist_ok=True)
             primer_alto = lienzo.shape[:2]
-            escritor = cv2.VideoWriter(str(out), cv2.VideoWriter_fourcc(*"mp4v"), fps, (lienzo.shape[1], lienzo.shape[0]))
+            escritor = _Escritor(out, fps, (lienzo.shape[1], lienzo.shape[0]))
         if lienzo.shape[:2] != primer_alto:     # imágenes de distinto tamaño: se ajustan al primer cuadro
             lienzo = cv2.resize(lienzo, (primer_alto[1], primer_alto[0]))
         escritor.write(lienzo)
@@ -406,17 +406,38 @@ def _a_bgr(lienzo):
     return cv2.cvtColor(np.asarray(lienzo), cv2.COLOR_RGB2BGR)
 
 
-def _a_h264(ruta_tmp, out):
-    """Convierte a H.264 (se reproduce en cualquier lado) si hay ffmpeg; si no, deja el mp4v."""
-    import shutil, subprocess
-    if shutil.which("ffmpeg"):
-        r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(ruta_tmp), "-c:v", "libx264",
-                            "-pix_fmt", "yuv420p", "-preset", "medium", "-crf", "20", "-movflags", "+faststart", str(out)])
-        if r.returncode == 0:
-            Path(ruta_tmp).unlink()
-            return str(out), "H.264"
-    Path(ruta_tmp).replace(out)
-    return str(out), "mp4v (no se encontró ffmpeg para pasarlo a H.264)"
+class _Escritor:
+    """Escribe cuadros BGR en un mp4. Con ffmpeg los manda directo a H.264 de alta calidad (sin pasar
+    por un mp4v intermedio, que suaviza textos y números); sin ffmpeg usa el mp4v de OpenCV."""
+
+    def __init__(self, out, fps, tam, crf=16):
+        import shutil, subprocess
+        self.out, self.proc, self.cv = str(out), None, None
+        if shutil.which("ffmpeg"):
+            self.proc = subprocess.Popen(
+                ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24",
+                 "-s", f"{tam[0]}x{tam[1]}", "-r", str(fps), "-i", "-",
+                 "-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2", "-c:v", "libx264", "-preset", "slow", "-crf", str(crf),
+                 "-tune", "stillimage", "-pix_fmt", "yuv420p", "-movflags", "+faststart", self.out],
+                stdin=subprocess.PIPE)
+            self.formato = "H.264"
+        else:
+            self.cv = cv2.VideoWriter(self.out, cv2.VideoWriter_fourcc(*"mp4v"), fps, tam)
+            self.formato = "mp4v (no se encontró ffmpeg para pasarlo a H.264)"
+
+    def write(self, img):
+        if self.proc:
+            self.proc.stdin.write(np.ascontiguousarray(img, dtype=np.uint8).tobytes())
+        else:
+            self.cv.write(img)
+
+    def release(self):
+        if self.proc:
+            self.proc.stdin.close()
+            if self.proc.wait() != 0:
+                raise RuntimeError(f"ffmpeg no pudo escribir {self.out}")
+        else:
+            self.cv.release()
 
 
 def generar_demo_guion(cfg, out, escenas, cargados, fps=24, ventana=10, fundido=0.4):
@@ -450,8 +471,7 @@ def generar_demo_guion(cfg, out, escenas, cargados, fps=24, ventana=10, fundido=
 
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    tmp = out.with_name(out.stem + "_tmp.mp4")
-    escritor = cv2.VideoWriter(str(tmp), cv2.VideoWriter_fourcc(*"mp4v"), fps, (W, H))
+    escritor = _Escritor(out, fps, (W, H))
     estado = {"n": 0, "previo": None}
     n_fundido = max(1, int(round(fundido * fps)))
 
@@ -511,9 +531,8 @@ def generar_demo_guion(cfg, out, escenas, cargados, fps=24, ventana=10, fundido=
         else:
             raise ValueError(f"Tipo de escena desconocido: {e['tipo']}")
     escritor.release()
-    ruta, formato = _a_h264(tmp, out)
-    print(f"Demo guardada en {ruta} ({estado['n'] / fps:.0f} s, {len(escenas)} escenas, 1920x1080, {formato})")
-    return ruta
+    print(f"Demo guardada en {out} ({estado['n'] / fps:.0f} s, {len(escenas)} escenas, 1920x1080, {escritor.formato})")
+    return str(out)
 
 
 def main():
