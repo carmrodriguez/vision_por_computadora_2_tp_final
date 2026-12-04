@@ -289,10 +289,10 @@ def _panel(frame_bgr, resultado, modelo, conf, ms, gt_xywhn, tam):
     return panel, mascara
 
 
-def _leyenda(d, y, modelos):
+def _leyenda(d, y, modelos, real=True):
     x = MARGEN
     f = fuente(22, 500)
-    items = [("Humo real", PALETA["real"])] + [(f"Detección {NOMBRES[m]}", PALETA[m]) for m in modelos]
+    items = [("Humo real", PALETA["real"])] * real + [(f"Detección {NOMBRES[m]}", PALETA[m]) for m in modelos]
     for texto, color in items:
         d.rounded_rectangle((x, y + 4, x + 26, y + 24), radius=5, outline=color + (255,), width=3)
         d.text((x + 38, y), texto, font=f, fill=PALETA["suave"])
@@ -381,6 +381,27 @@ def _cuadro_tabla(fondo, capitulo, titulo, encabezado, filas, pie, modelos):
     return lienzo
 
 
+def duracion_video(ruta):
+    """Duración en segundos de un video (cantidad de cuadros / FPS)."""
+    cap = cv2.VideoCapture(str(ruta))
+    n, fps_v = cap.get(cv2.CAP_PROP_FRAME_COUNT), cap.get(cv2.CAP_PROP_FPS)
+    cap.release()
+    if not n or not fps_v:
+        raise ValueError(f"No se pudo leer el video {ruta}")
+    return n / fps_v
+
+
+def _pegar_video(lienzo, cuadro_bgr, caja):
+    """Pega un cuadro de video centrado en caja=(x0, y0, x1, y1), sin deformarlo y con bordes redondeados."""
+    x0, y0, x1, y1 = caja
+    img = Image.fromarray(cv2.cvtColor(cuadro_bgr, cv2.COLOR_BGR2RGB))
+    k = min((x1 - x0) / img.width, (y1 - y0) / img.height)
+    img = img.resize((int(img.width * k), int(img.height * k)), Image.LANCZOS)
+    mascara = Image.new("L", img.size, 0)
+    ImageDraw.Draw(mascara).rounded_rectangle((0, 0, img.width - 1, img.height - 1), radius=22, fill=255)
+    lienzo.paste(img, (x0 + (x1 - x0 - img.width) // 2, y0 + (y1 - y0 - img.height) // 2), mascara)
+
+
 def _a_bgr(lienzo):
     return cv2.cvtColor(np.asarray(lienzo), cv2.COLOR_RGB2BGR)
 
@@ -407,6 +428,8 @@ def generar_demo_guion(cfg, out, escenas, cargados, fps=24, ventana=10, fundido=
     * {"tipo": "imagenes", "titulo": str, "subtitulo": str, "imagenes": [(ruta, gt_xywhn o None)],
        "segundos_por_imagen": float}
     * {"tipo": "tabla", "titulo": str, "encabezado": [str], "filas": [[...]], "pie": str, "segundos": float}
+    * {"tipo": "video", "titulo": str, "subtitulo": str, "ruta": str}: inserta completo un video ya generado
+      (por ejemplo, el de `generar_demo`) con su velocidad original
 
     Opcional en cada escena: "capitulo" (la etiqueta chica sobre el título). Entre cuadros hay un fundido
     de `fundido` segundos y abajo una barra de progreso. `cargados` es {modelo: (modelo_ultralytics, umbral)}.
@@ -415,10 +438,12 @@ def generar_demo_guion(cfg, out, escenas, cargados, fps=24, ventana=10, fundido=
     fondo = _fondo()
     modelos = list(cargados)
     tiempos = {m: deque(maxlen=ventana) for m in cargados}
-    capitulos_def = {"placa": "Introducción", "tabla": "Resumen", "imagenes": "Escena"}
+    capitulos_def = {"placa": "Introducción", "tabla": "Resumen", "imagenes": "Escena", "video": "Demo"}
 
     # Duración total, para la barra de progreso
     def dur(e):
+        if e["tipo"] == "video":
+            return duracion_video(e["ruta"])
         return e["segundos"] if e["tipo"] != "imagenes" else e["segundos_por_imagen"] * len(e["imagenes"])
     total = sum(dur(e) for e in escenas)
     n_total = int(round(total * fps))
@@ -437,11 +462,11 @@ def generar_demo_guion(cfg, out, escenas, cargados, fps=24, ventana=10, fundido=
         img[H - 6:, :x] = PALETA["texto"][::-1]
         return img
 
-    def poner(lienzo, segundos):
+    def poner(lienzo, segundos, fundir=True):
         img = _a_bgr(lienzo)
         n = max(1, int(round(segundos * fps)))
         for i in range(n):
-            if estado["previo"] is not None and i < n_fundido:
+            if fundir and estado["previo"] is not None and i < n_fundido:
                 a = (i + 1) / (n_fundido + 1)
                 cuadro = cv2.addWeighted(img, a, estado["previo"], 1 - a, 0)
             else:
@@ -461,6 +486,28 @@ def generar_demo_guion(cfg, out, escenas, cargados, fps=24, ventana=10, fundido=
                 frame = cv2.imread(str(ruta))
                 poner(_cuadro_imagenes(fondo, cap, e["titulo"], e.get("subtitulo"), frame, cargados, cfg, tiempos, gt),
                       e["segundos_por_imagen"])
+        elif e["tipo"] == "video":
+            base = fondo.copy()
+            _encabezado(base, cap, e["titulo"], e.get("subtitulo"))
+            _leyenda(ImageDraw.Draw(base, "RGBA"), H - 80, modelos, real=False)
+            capv = cv2.VideoCapture(str(e["ruta"]))
+            fps_v = capv.get(cv2.CAP_PROP_FPS) or fps
+            primero, t_fuente = True, 0.0
+            while True:
+                ok, cuadro = capv.read()
+                if not ok:
+                    break
+                lienzo = base.copy()
+                _pegar_video(lienzo, cuadro, (MARGEN, 240, W - MARGEN, H - 110))
+                # se respeta la duración original: cada cuadro dura 1/fps_v, redondeado al fps de salida
+                t_fuente += 1 / fps_v
+                seg = (round(t_fuente * fps) - round((t_fuente - 1 / fps_v) * fps)) / fps
+                if seg > 0:
+                    poner(lienzo, seg, fundir=primero)
+                    primero = False
+            capv.release()
+            if primero:
+                raise ValueError(f"No se pudo leer el video {e['ruta']}")
         else:
             raise ValueError(f"Tipo de escena desconocido: {e['tipo']}")
     escritor.release()
