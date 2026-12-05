@@ -1,0 +1,7 @@
+modelo,dataset,grupo,imágenes,con falsa alarma,% con falsa alarma,cajas falsas por imagen
+YOLOv8,D-Fire (test),todas sin humo,2225,359,16.1348,0.2009
+YOLOv8,D-Fire (test),ni humo ni fuego,2005,345,17.207,0.214
+YOLOv8,D-Fire (test),solo fuego,220,14,6.3636,0.0818
+RT-DETR,D-Fire (test),todas sin humo,2225,294,13.2135,0.1443
+RT-DETR,D-Fire (test),ni humo ni fuego,2005,273,13.616,0.1486
+RT-DETR,D-Fire (test),solo fuego,220,21,9.5455,0.1045

@@ -1,0 +1,5 @@
+modelo,dataset,mAP50,mAP50-95,umbral,precisión,recall,F1,recall humo pequeño,% imágenes sin humo con falsa alarma,latencia (ms),FPS
+YOLOv8,Wildfire (test por cámara),0.7881,0.3445,0.24,0.7042,0.6849,0.6944,0.9231,,9.2469,108.1448
+YOLOv8,D-Fire (test),0.0331,0.0101,0.24,0.1395,0.0687,0.092,0.0461,16.1348,9.2469,108.1448
+RT-DETR,Wildfire (test por cámara),0.9623,0.5148,0.59,0.9583,0.9452,0.9517,0.9231,,43.7306,22.8673
+RT-DETR,D-Fire (test),0.1232,0.0498,0.59,0.3285,0.1261,0.1823,0.0421,13.2135,43.7306,22.8673
