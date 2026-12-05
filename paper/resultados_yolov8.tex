@@ -1,0 +1,34 @@
+\subsection{Resultados de YOLOv8}
+
+La Tabla~\ref{tab:yolo} resume el desempeño del modelo final. El umbral de confianza se eligió
+en validación con el criterio común a ambos modelos (el más alto con \textit{recall}
+$\geq 0{,}90$ o, si ninguno lo alcanza, el de mayor F1). Ningún umbral entre 0{,}05 y 0{,}95
+alcanzó ese \textit{recall} (el máximo fue 0{,}73, con precisión de 0{,}36), por lo que se
+eligió el de máximo F1: 0{,}24. El F1 es casi constante entre 0{,}15 y 0{,}30 (0{,}59 a
+0{,}62), por lo que el valor exacto no es crítico. Las cajas superpuestas se depuran con
+supresión de no máximos (NMS) con IoU 0{,}7, el valor fijado para todo el proyecto. La
+latencia fue de unos 9\,ms por imagen con lote 1, alrededor de 100 imágenes por segundo.
+
+\begin{table}[!htb]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Desempeño de YOLOv8s en Wildfire Smoke (división por cámara). P, R y F1 con el umbral elegido en validación (conf.\ $\geq 0{,}24$, NMS con IoU 0{,}7) y acierto con IoU $\geq 0{,}5$.}
+\label{tab:yolo}
+\begin{tabular}{lrrrrrr}
+\toprule
+Conjunto & mAP50 & mAP50-95 & P & R & F1 & ms/img \\
+\midrule
+Validación & 0{,}651 & 0{,}272 & 0{,}74 & 0{,}53 & 0{,}62 & 9{,}3 \\
+Test       & 0{,}788 & 0{,}344 & 0{,}70 & 0{,}69 & 0{,}69 & 9{,}1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+En test, el \textit{recall} fue de 0{,}92 para el humo pequeño, 0{,}95 para el mediano y solo
+0{,}20 para el grande (5 de 25 cajas). El humo grande corresponde a una cámara con lente ojo de pez,
+en la que la columna es amplia y difusa: el modelo la detecta, pero la caja predicha queda
+desplazada y no alcanza un IoU de 0{,}5 con la real. Por otro lado, el dataset tiene
+exactamente una caja por imagen, y en otra cámara de test el modelo marca una segunda zona
+que, a simple vista, parece una segunda columna de humo sin anotar; esas detecciones se
+cuentan como falsos positivos.

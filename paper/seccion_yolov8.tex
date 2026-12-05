@@ -10,10 +10,10 @@
 YOLO es una familia de detectores de una etapa: una única red
 convolucional predice en una sola pasada las cajas y la clase de cada objeto, lo que la hace
 adecuada para el procesamiento en tiempo real que requiere la vigilancia con cámaras fijas.
-Se usó YOLOv8, en la implementación de la biblioteca Ultralytics, que consta de un \textit{backbone} convolucional
+Se usó YOLOv8, en la implementación de la biblioteca Ultralytics~\cite{jocher2023yolov8}, que consta de un \textit{backbone} convolucional
 que extrae características, un \textit{neck} que las combina en tres escalas y una cabeza
 desacoplada, con una rama para las cajas y otra para la clase. Se partió de los pesos
-pre-entrenados en COCO, que tiene 80 clases. El número de clases se
+preentrenados en COCO, que tiene 80 clases. El número de clases se
 define en el archivo de configuración del dataset (\texttt{nc: 1}, clase \textit{smoke}):
 al iniciar el entrenamiento, Ultralytics reconstruye la cabeza para una única clase,
 transfiere los pesos de todas las capas compatibles (349 de 355 tensores) y reinicializa
@@ -26,7 +26,7 @@ La configuración base fue la común a ambos modelos: 640\,px, lote de 8 imágen
 épocas con \textit{early stopping} de paciencia 15, SGD con $lr = 0{,}01$, semilla 42 y la
 \textit{data augmentation} predeterminada de Ultralytics, aplicada en línea solo sobre
 entrenamiento. Sobre esa base se cambió una variable por vez y cada variante se comparó en
-validación. El criterio se fijó antes de las pruebas: el mayor mAP50-95 con al menos 20
+validación. Como métrica principal se usó la precisión media promedio (mAP, \textit{mean Average Precision}): el mAP50 la calcula considerando correcta una predicción cuya intersección sobre unión (IoU, \textit{Intersection over Union}) con la caja real es de al menos 0,5, y el mAP50-95 promedia los valores obtenidos con umbrales de IoU de 0,5 a 0,95. El criterio se fijó antes de las pruebas: el mayor mAP50-95 con al menos 20
 imágenes por segundo; ante una diferencia menor a un punto, el mayor \textit{recall} y luego
 el modelo más liviano (o SGD, en el caso del optimizador). La Tabla~\ref{tab:yolo_sel}
 resume las pruebas.
@@ -74,7 +74,7 @@ completo. El entrenamiento definitivo, repetido con la misma semilla, reprodujo 
 el resultado de la prueba (40 épocas, mejor época 25, 8{,}5 minutos en una GPU T4).
 
 \subsection{Control de fuga de datos}
-
+\label{sec:fuga}
 Para medir el efecto de la división original de Roboflow, el mismo YOLOv8s (SGD, 50 épocas)
 se entrenó con esa división aleatoria. En su validación alcanzó un mAP50 de 0{,}942, un
 mAP50-95 de 0{,}560 y un \textit{recall} de 0{,}91, frente a 0{,}565, 0{,}248 y 0{,}56 con la
@@ -108,41 +108,6 @@ división no haya imágenes de un mismo incendio en entrenamiento y en validaci�
 podría producirse la misma fuga de datos que en este trabajo, donde la división aleatoria más
 que duplicó el mAP50-95 (de 0{,}248 a 0{,}560) sin que el modelo detectara mejor incendios
 nuevos.
-
-\subsection{Resultados de YOLOv8}
-
-La Tabla~\ref{tab:yolo} resume el desempeño del modelo final. El umbral de confianza se eligió
-en validación con el criterio común a ambos modelos (el más alto con \textit{recall}
-$\geq 0{,}90$ o, si ninguno lo alcanza, el de mayor F1). Ningún umbral entre 0{,}05 y 0{,}95
-alcanzó ese \textit{recall} (el máximo fue 0{,}73, con precisión de 0{,}36), por lo que se
-eligió el de máximo F1: 0{,}24. El F1 es casi constante entre 0{,}15 y 0{,}30 (0{,}59 a
-0{,}62), por lo que el valor exacto no es crítico. Las cajas superpuestas se depuran con
-supresión de no máximos (NMS) con IoU 0{,}7, el valor fijado para todo el proyecto. La
-latencia fue de unos 9\,ms por imagen con lote 1, alrededor de 100 imágenes por segundo.
-
-\begin{table}[!htb]
-\centering
-\footnotesize
-\setlength{\tabcolsep}{4pt}
-\caption{Desempeño de YOLOv8s en Wildfire Smoke (división por cámara). P, R y F1 con el umbral elegido en validación (conf.\ $\geq 0{,}24$, NMS con IoU 0{,}7) y acierto con IoU $\geq 0{,}5$.}
-\label{tab:yolo}
-\begin{tabular}{lrrrrrr}
-\toprule
-Conjunto & mAP50 & mAP50-95 & P & R & F1 & ms/img \\
-\midrule
-Validación & 0{,}651 & 0{,}272 & 0{,}74 & 0{,}53 & 0{,}62 & 9{,}3 \\
-Test       & 0{,}788 & 0{,}344 & 0{,}70 & 0{,}69 & 0{,}69 & 9{,}1 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-En test, el \textit{recall} fue de 0{,}92 para el humo pequeño, 0{,}95 para el mediano y solo
-0{,}20 para el grande (5 de 25 cajas). El humo grande corresponde a una cámara con lente ojo de pez,
-en la que la columna es amplia y difusa: el modelo la detecta, pero la caja predicha queda
-desplazada y no alcanza un IoU de 0{,}5 con la real. Por otro lado, el dataset tiene
-exactamente una caja por imagen, y en otra cámara de test el modelo marca una segunda zona
-que, a simple vista, parece una segunda columna de humo sin anotar; esas detecciones se
-cuentan como falsos positivos.
 
 % ----------------------------------------------------------------------------
 % Bibliografía: cita solo park2024wildfire (si no está ya en referencias.bib):

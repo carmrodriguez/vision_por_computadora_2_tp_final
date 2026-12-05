@@ -37,27 +37,19 @@ y 0{,}92 en mediano y grande. En test el humo pequeño se detectó casi tan bien
 cajas). Con tan pocas cajas por categoría, los datos no confirman ni refutan que RT-DETR
 detecte mejor el humo pequeño~\cite{park2024wildfire}.
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
 \includegraphics[width=\columnwidth]{rtdetr_ejemplos_test.png}
 \caption{RT-DETR en test: cajas reales en verde y predichas en rojo, con su confianza.}
 \label{fig:rtdetr_ej}
-\end{figure}
+\end{figure*}
 
 \textbf{Pocos incendios y variabilidad.} El test supera a la validación en 0{,}29 de mAP50,
-pero los dos conjuntos son chicos (147 y 73 imágenes) y cubren pocos incendios distintos:
-se estiman unos 19 en 15 cámaras (9 en entrenamiento, 7 en validación y 3 en test). Una
+pero los dos conjuntos son chicos (147 y 73 imágenes) y cubren pocos incendios distintos (Sección~\ref{sec:fuga}). Una
 corrida anterior con la misma configuración y semilla dio 0{,}681 y 0{,}934 de mAP50 en
 validación y test, frente a 0{,}672 y 0{,}962, porque el entrenamiento en GPU no es del
 todo determinístico. Por eso las cifras son estimaciones de una sola corrida y no permiten
 atribuir diferencias finas a la arquitectura.
-
-\textbf{Evaluación externa (D-Fire).} Con los mismos pesos y el mismo umbral, sin
-reentrenar, sobre el test de D-Fire (4\,306 imágenes, 2\,081 con humo) el mAP50 de RT-DETR
-cayó a 0{,}12 y el F1 a 0{,}18 (\textit{recall} de 0{,}13).
-La caída es esperable: D-Fire proviene de otras cámaras, otros paisajes y otro estilo de
-anotación, mientras que Wildfire Smoke reúne imágenes de cámaras fijas con pocos incendios
-distintos.
 
 % ----------------------------------------------------------------------------
 % Aporte de RT-DETR para "Conclusiones" (ajustar con la comparación final):

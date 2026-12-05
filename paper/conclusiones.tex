@@ -1,0 +1,8 @@
+\begin{enumerate}
+\item Dividir Wildfire Smoke al azar infla las métricas: con la división aleatoria, el mAP50-95 de YOLOv8 en validación fue de 0,560, frente a 0,248 con la división por cámara. La fuga no se debe solo a imágenes duplicadas sino a fotos de un mismo incendio repartidas entre entrenamiento y evaluación, por lo que en datos de cámaras fijas la división debe hacerse por cámara o por incendio.
+\item En cámaras nuevas del mismo dominio, RT-DETR fue más preciso que YOLOv8 (F1 de 0,95 frente a 0,69), con la mayor diferencia en el humo grande. En humo pequeño los dos rindieron igual, por lo que no se confirma la ventaja de RT-DETR en humo pequeño planteada por Park y Lee~\cite{park2024wildfire}.
+\item YOLOv8 fue unas cinco veces más rápido que RT-DETR. Los dos funcionan en tiempo real en una GPU T4, por lo que la elección depende de si se prioriza la precisión o el costo de cómputo.
+\item Ninguno de los dos modelos generaliza a imágenes de otras fuentes sin reentrenar: en D-Fire el F1 cayó a 0,09 y 0,18. La limitación principal está en los datos de entrenamiento, que reúnen unos nueve incendios en pocas cámaras, más que en la arquitectura.
+\item Las falsas alarmas se concentran en nubes y niebla. Para un uso real conviene entrenar con imágenes sin humo de este tipo y mantener la confirmación de un operador antes de actuar, como en los sistemas en funcionamiento~\cite{govexec2024ai}.
+\item Como trabajo futuro, se propone entrenar con más cámaras e incendios distintos, incluir imágenes negativas y repetir los entrenamientos con varias semillas, para estimar la variabilidad de los resultados.
+\end{enumerate}

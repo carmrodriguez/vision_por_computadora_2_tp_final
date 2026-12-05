@@ -1,0 +1,41 @@
+\subsection{Wildfire Smoke}
+Para el entrenamiento se usó Wildfire Smoke~\cite{wildfiresmoke}, publicado por AI For Mankind junto con HPWREN, que reúne 737 imágenes de 640$\times$480 píxeles tomadas por cámaras fijas en zonas montañosas del sur de California. Tiene una sola clase (\textit{smoke}) y exactamente una caja por imagen; no incluye imágenes sin humo, por lo que no permite medir falsas alarmas en escenas vacías. Del total, 91 imágenes están en escala de grises.
+
+Cada cámara toma una foto cada pocos minutos, de modo que un mismo incendio aparece en muchas imágenes casi idénticas. En la división aleatoria original de Roboflow, 88 de las 221 imágenes de validación y test tenían una casi gemela en entrenamiento (distancia de Hamming $\leq 4$ entre sus dHash de 256 bits). Por eso las imágenes se agruparon por cámara, comparando el paisaje de la mitad inferior de la imagen y revisando los grupos a ojo, y se repartieron cámaras completas: 517 imágenes de 8 cámaras para entrenamiento, 147 de 4 cámaras para validación y 73 de 3 cámaras para test, sin casi gemelas entre conjuntos. Como efecto secundario, las 91 imágenes en escala de grises quedaron todas en entrenamiento.
+
+El humo ocupa en general una porción chica de la imagen: la mediana del área de las cajas es del 1,7~\% y el 75~\% de las cajas ocupa menos del 4,1~\%. Además, aparece casi siempre en una franja horizontal a la altura del horizonte, que es donde asoma el humo de un incendio lejano visto desde lo alto de un cerro.
+
+\subsection{D-Fire}
+Para la evaluación externa se usó, sin reentrenar, el conjunto de test de D-Fire~\cite{venancio2022dfire}: 4\,306 imágenes de fuentes diversas (cámaras de vigilancia, fotos tomadas desde el suelo, incendios urbanos y de vehículos, escenas nocturnas) anotadas con las clases \textit{fire} y \textit{smoke}. Se descartaron las cajas de \textit{fire} y se conservaron todas las imágenes, de modo que 2\,225 (51,7~\%) quedan sin humo; entre ellas hay casos engañosos, como atardeceres, nubes, neblina o luces cálidas. Las imágenes restantes contienen 2\,315 cajas de humo, hasta 10 por imagen. Hay 862 resoluciones distintas, aunque 1280$\times$720 (42~\%) y 640$\times$360 (19~\%) concentran más de la mitad.
+
+\subsection{Comparación}
+La Tabla~\ref{tab:datasets} resume las diferencias entre los dos conjuntos. En D-Fire el humo es mucho más grande (mediana del 14,2~\% de la imagen, frente a 1,7~\%) y aparece en casi cualquier parte del cuadro (Fig.~\ref{fig:posicion}). Con los rangos de tamaño usados en la evaluación (pequeño, menos del 1~\% de la imagen; mediano, del 1 al 5~\%; grande, 5~\% o más), Wildfire Smoke tiene mayoría de humo pequeño y mediano, y D-Fire, de humo grande. Un modelo entrenado con Wildfire Smoke enfrenta así en D-Fire un dominio distinto en tamaño y posición del humo, tipo de escena y resolución.
+
+\begin{table}[t]
+\caption{Comparación de los datasets. De Wildfire Smoke se toman las 737 imágenes, sin distinguir conjuntos; de D-Fire, solo el test. La altura del centro va de 0 (borde superior) a 1 (borde inferior).}
+\label{tab:datasets}
+\centering
+\footnotesize
+\begin{tabular}{lrr}
+\toprule
+ & Wildfire Smoke & D-Fire (test) \\
+\midrule
+Imágenes & 737 & 4\,306 \\
+Cajas de humo & 737 & 2\,315 \\
+Imágenes sin humo & 0~\% & 51,7~\% \\
+Máximo de cajas por imagen & 1 & 10 \\
+Resoluciones distintas & 1 & 862 \\
+Área de la caja, mediana & 1,7~\% & 14,2~\% \\
+Área de la caja, percentil 75 & 4,1~\% & 37,8~\% \\
+Humo pequeño / mediano / grande & 36 / 43 / 21~\% & 22 / 15 / 63~\% \\
+Altura del centro de la caja, mediana & 0,49 & 0,35 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{eda_posicion.png}
+\caption{Posición del centro de las cajas de humo en Wildfire Smoke (izquierda) y en el test de D-Fire (derecha), como porcentaje de las cajas de cada dataset en cada celda, con la misma escala de color. En Wildfire Smoke el humo se concentra a la altura del horizonte; en D-Fire está disperso.}
+\label{fig:posicion}
+\end{figure}

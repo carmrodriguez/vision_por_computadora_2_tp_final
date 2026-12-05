@@ -1,0 +1,52 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage{graphicx,amsmath,booktabs,cite}
+
+\renewcommand{\IEEEkeywordsname}{Palabras clave}
+
+\begin{document}
+
+\title{Detección de humo de incendios forestales: YOLOv8 vs RT-DETR}
+
+\author{
+\IEEEauthorblockN{Francisco Julio Facchini Strohmayer, Elian Ricardo Pinzas,\\
+Gonzalo Martín Rodríguez y Carmen María Rodríguez Pastrano}
+\IEEEauthorblockA{\textit{Carrera de Especialización en Inteligencia Artificial}\\
+\textit{Facultad de Ingeniería, Universidad de Buenos Aires}\\
+Buenos Aires, Argentina}
+}
+
+\maketitle
+
+\begin{abstract}
+Se comparan dos detectores de objetos en tiempo real, YOLOv8 (convolucional, de una etapa) y RT-DETR (basado en \textit{transformers}), para detectar humo de incendios forestales en imágenes de cámaras fijas. Ambos se preentrenaron en COCO y se ajustaron con la misma configuración sobre Wildfire Smoke, un conjunto de 737 imágenes con muchas fotos casi idénticas de un mismo incendio. Para evitar esa fuga de datos, el conjunto se dividió por cámara: con la división aleatoria original, el mAP50-95 de YOLOv8 en validación era de 0,560, frente a 0,248 con la división por cámara. En el test, RT-DETR alcanzó un mAP50 de 0,962 y un F1 de 0,95, y YOLOv8, de 0,788 y 0,69, aunque con 73 imágenes de tres cámaras estas diferencias deben tomarse con cautela. YOLOv8 fue unas cinco veces más rápido (9 ms por imagen frente a 44 ms en una GPU T4). Evaluados sin reentrenar sobre el test de D-Fire, con imágenes de otras fuentes, el mAP50 de RT-DETR cayó a 0,12 y el de YOLOv8 a 0,03, lo que muestra que un conjunto de entrenamiento con pocos incendios distintos no alcanza para generalizar a otros dominios.
+\end{abstract}
+
+\begin{IEEEkeywords}
+detección de humo, detección de objetos, fuga de datos, generalización fuera del dominio, incendios forestales, RT-DETR, YOLOv8
+\end{IEEEkeywords}
+
+\section{Introducción}
+\input{introduccion}
+
+\section{Datos}
+\label{sec:datos}
+\input{seccion_datos}
+
+\section{Metodología}
+\input{seccion_yolov8}
+\input{seccion_rtdetr}
+
+\section{Resultados}
+\input{resultados_yolov8}
+\input{resultados_rtdetr}
+\input{resultados_comparacion}
+
+\section{Conclusiones}
+\input{conclusiones}
+
+\bibliographystyle{IEEEtran}
+\bibliography{referencias}
+
+\end{document}

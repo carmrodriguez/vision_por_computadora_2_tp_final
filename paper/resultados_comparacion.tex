@@ -1,0 +1,30 @@
+\subsection{Comparación de los modelos}
+La Tabla~\ref{tab:comparacion} resume el desempeño de los dos modelos, cada uno con su propio umbral de confianza (0,24 para YOLOv8 y 0,59 para RT-DETR), sobre el test de Wildfire Smoke y, sin reentrenar, sobre el test de D-Fire.
+
+\begin{table*}[t]
+\caption{Comparación de YOLOv8s y RT-DETR-l. P, R y F1 con el umbral de cada modelo e IoU $\geq 0{,}5$. Latencia por imagen con lote 1, medida para los dos modelos en la misma sesión de una GPU T4 (promedio de tres pasadas), por lo que puede diferir levemente de las Tablas~\ref{tab:yolo} y~\ref{tab:rtdetr}.}
+\label{tab:comparacion}
+\centering
+\footnotesize
+\begin{tabular}{llrrrrrr}
+\toprule
+Dataset & Modelo & mAP50 & mAP50-95 & P & R & F1 & ms/img \\
+\midrule
+Wildfire (test) & YOLOv8  & 0,788 & 0,344 & 0,70 & 0,69 & 0,69 & 8,6 \\
+                & RT-DETR & 0,962 & 0,515 & 0,96 & 0,95 & 0,95 & 44,3 \\
+\midrule
+D-Fire (test)   & YOLOv8  & 0,033 & 0,010 & 0,14 & 0,07 & 0,09 & -- \\
+                & RT-DETR & 0,123 & 0,050 & 0,33 & 0,13 & 0,18 & -- \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\textit{Dentro del dominio.} En el test de Wildfire Smoke, con cámaras que ningún modelo vio durante el entrenamiento, RT-DETR superó a YOLOv8 en todas las métricas (F1 de 0,95 frente a 0,69). Su curva precisión-\textit{recall} queda por encima de la de YOLOv8 en todo el rango de umbrales, por lo que la diferencia no depende del umbral elegido. Con solo 73 imágenes de tres cámaras, estas cifras tienen una incertidumbre considerable.
+
+\textit{Tamaño del humo.} En humo pequeño (menos del 1~\% de la imagen) los dos modelos obtuvieron el mismo \textit{recall}, 0,92 (24 de 26 cajas; intervalo de confianza (IC) del 95~\%: 0,76--0,98), por lo que estos datos no confirman que RT-DETR detecte mejor el humo pequeño~\cite{park2024wildfire}. La diferencia está en el humo grande (5~\% o más): RT-DETR detectó las 25 cajas y YOLOv8 solo 5.
+
+\textit{Velocidad.} YOLOv8 procesó una imagen en 8,6~ms (117 imágenes por segundo) y RT-DETR en 44,3~ms (23 por segundo): YOLOv8 fue unas cinco veces más rápido. Ambos superan las 20 imágenes por segundo en una T4.
+
+\textit{Fuera del dominio.} En D-Fire los dos modelos cayeron fuertemente: el mAP50 bajó de 0,79 a 0,03 en YOLOv8 y de 0,96 a 0,12 en RT-DETR, y el F1 cayó más del 80~\% en ambos. Con los mismos umbrales, el \textit{recall} fue de apenas 0,07 y 0,13. La caída es coherente con las diferencias entre los datasets descriptas en la Sección~\ref{sec:datos} (Tabla~\ref{tab:datasets}): en D-Fire el humo es mucho más grande, aparece en cualquier parte del cuadro y proviene de escenas y cámaras muy distintas. Además, D-Fire anota el humo con otro criterio (cajas más amplias o fragmentadas), lo que penaliza la métrica con IoU $\geq 0{,}5$. Al calcular el mAP se descartaron 4 imágenes de D-Fire con etiquetas inválidas.
+
+\textit{Falsas alarmas.} Sobre las 2\,225 imágenes de D-Fire sin humo, YOLOv8 generó al menos una detección falsa en el 16,1~\% y RT-DETR en el 13,2~\%. En ambos modelos la mayoría ocurre en imágenes sin humo ni fuego, sobre todo con nubes y niebla, que tienen la textura y el color del humo. Algunas de estas imágenes muestran humo visible no etiquetado, por lo que parte de las falsas alarmas podría no serlo.
