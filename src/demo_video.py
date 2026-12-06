@@ -10,7 +10,7 @@ Dos formas de uso:
 
 * `generar_demo_guion`: el video de presentación de ~2 minutos, armado con una
   lista de escenas (placas de texto, imágenes con los modelos lado a lado y una
-  tabla de resultados). Se usa desde el notebook 04, sección 12.
+  tabla de resultados). Se usa desde el notebook 04, sección 13.
 
 Cada modelo usa su propio umbral de confianza (ajustes_por_modelo.<modelo>.conf
 en config.yaml) y se muestra su latencia por cuadro (ms y FPS, promedio móvil).
